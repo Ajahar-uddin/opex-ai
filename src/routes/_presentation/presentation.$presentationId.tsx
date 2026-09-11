@@ -44,7 +44,9 @@ import {
   Save,
   Trash2,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
+import { toast } from '#/components/ui/toast'
+import { exportToPptx } from '#/features/presentation/lib/export-ppts'
 
 export const Route = createFileRoute(
   '/_presentation/presentation/$presentationId',
@@ -80,6 +82,34 @@ function RouteComponent() {
       })
     },
   })
+
+  const handleExportPptx = useCallback(async () => {
+    const data = query.data
+    if (!data) return
+    const slidesToExport = slides
+    if (slidesToExport.length === 0) return
+
+    setIsExporting(true)
+    try {
+      const filename = await exportToPptx({
+        title: data.title,
+        slides: slidesToExport,
+      })
+      toast.add({
+        type: 'success',
+        title: 'Exported',
+        description: `Presentation saved to ${filename}`,
+      })
+    } catch (e) {
+      toast.add({
+        type: 'error',
+        title: 'Export failed',
+        description: e instanceof Error ? e.message : 'Export failed',
+      })
+    } finally {
+      setIsExporting(false)
+    }
+  }, [query.data, slides])
 
   if (query.isPending) {
     return (
@@ -163,7 +193,7 @@ function RouteComponent() {
                       variant="outline"
                       size="sm"
                       className="rounded-xl gap-1"
-                      // onClick={handleExportPptx}
+                      onClick={handleExportPptx}
                       disabled={isExporting}
                     >
                       <Download className="size-4" />
