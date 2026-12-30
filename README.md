@@ -1,209 +1,91 @@
-Welcome to your new TanStack Start app!
+# PPT AI
 
-# Getting Started
+Turn a prompt into a slide deck you can edit, present in the browser or download as a PowerPoint file.
 
-To run this application:
+**Live demo:** https://opex-ai.vercel.app (sign in with Google or GitHub)
+
+## Features
+
+- Generate a deck from a prompt, or start from a template
+- Choose the style (minimal, professional, creative, bold), tone (formal, casual, persuasive, informative) and layout (text-heavy, visual, balanced, bullet points)
+- Speaker notes and an image for each slide
+- Edit, regenerate or delete a presentation
+- Slideshow mode with autoplay and keyboard controls
+- Export to `.pptx`
+
+## How it works
+
+1. The app saves the presentation and sends an event to Inngest.
+2. An Inngest background function marks it as generating and asks Gemini (`gemini-2.5-flash`) for the slides. A Zod schema fixes the shape of the response: title, content, notes and image prompt.
+3. The function replaces any old slides with the new ones and marks the presentation as completed. A failed step is retried up to two times.
+4. Slide images are generated through ImageKit from each image prompt.
+
+Generation runs in the background, so a slow AI response doesn't hold up the web request.
+
+## Tech stack
+
+- TanStack Start, React 19, TypeScript, Vite
+- Tailwind CSS 4, shadcn/ui
+- Prisma 7, PostgreSQL
+- Better Auth (Google and GitHub sign-in)
+- Vercel AI SDK with Google Gemini, Zod
+- Inngest, ImageKit, PptxGenJS, Swiper
+
+## Run it locally
+
+You need Node.js, a PostgreSQL database, and accounts for the services below.
 
 ```bash
+git clone https://github.com/Ajahar-uddin/opex-ai.git
+cd opex-ai
 npm install
+```
+
+Create a `.env` file:
+
+```env
+DATABASE_URL=
+BETTER_AUTH_URL=http://localhost:3001
+BETTER_AUTH_SECRET=
+
+GITHUB_CLIENT_ID=
+GITHUB_CLIENT_SECRET=
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+
+GOOGLE_GENERATIVE_AI_API_KEY=
+IMAGEKIT_BASE_URL=
+
+# Use the local Inngest dev server
+INNGEST_DEV=1
+```
+
+For local sign-in, set the OAuth callback URLs to:
+
+- `http://localhost:3001/api/auth/callback/google`
+- `http://localhost:3001/api/auth/callback/github`
+
+Set up the database and start the app:
+
+```bash
+npx prisma migrate deploy --config prisma7.config.ts
 npm run dev
 ```
 
-# Building For Production
-
-To build this application for production:
+In a second terminal, start the Inngest dev server. Slides aren't generated without it:
 
 ```bash
-npm run build
+npx inngest-cli@latest dev -u http://localhost:3001/api/inngest
 ```
 
-## Styling
+Open http://localhost:3001.
 
-This project uses [Tailwind CSS](https://tailwindcss.com/) for styling.
+## Scripts
 
-### Removing Tailwind CSS
-
-If you prefer not to use Tailwind CSS:
-
-1. Remove the demo pages in `src/routes/demo/`
-2. Replace the Tailwind import in `src/styles.css` with your own styles
-3. Remove `tailwindcss()` from the plugins array in `vite.config.ts`
-4. Remove `@tailwindcss/vite` and `tailwindcss` from `package.json`
-
-## Linting & Formatting
-
-
-This project uses [eslint](https://eslint.org/) and [prettier](https://prettier.io/) for linting and formatting. Eslint is configured using [tanstack/eslint-config](https://tanstack.com/config/latest/docs/eslint). The following scripts are available:
-
-```bash
-npm run lint
-npm run format
-npm run check
-```
-
-
-## Deploy to Vercel
-
-1. Push this repo to GitHub, GitLab, or Bitbucket
-2. In Vercel, choose **Add New > Project** and import the repo
-3. Keep the detected TanStack Start framework settings
-4. Add production values from `.env.example` under **Settings > Environment Variables**
-5. Deploy
-
-Vercel runs the build script and deploys Nitro's output as Vercel Functions and
-static assets. The included `vercel.json` makes framework detection explicit.
-
-Variables prefixed with `VITE_` are included in the browser bundle. Keep secrets
-unprefixed so they remain server-only.
-
-
-
-## Routing
-
-This project uses [TanStack Router](https://tanstack.com/router) with file-based routing. Routes are managed as files in `src/routes`.
-
-### Adding A Route
-
-To add a new route to your application just add a new file in the `./src/routes` directory.
-
-TanStack will automatically generate the content of the route file for you.
-
-Now that you have two routes you can use a `Link` component to navigate between them.
-
-### Adding Links
-
-To use SPA (Single Page Application) navigation you will need to import the `Link` component from `@tanstack/react-router`.
-
-```tsx
-import { Link } from "@tanstack/react-router";
-```
-
-Then anywhere in your JSX you can use it like so:
-
-```tsx
-<Link to="/about">About</Link>
-```
-
-This will create a link that will navigate to the `/about` route.
-
-More information on the `Link` component can be found in the [Link documentation](https://tanstack.com/router/v1/docs/framework/react/api/router/linkComponent).
-
-### Using A Layout
-
-In the File Based Routing setup the layout is located in `src/routes/__root.tsx`. Anything you add to the root route will appear in all the routes. The route content will appear in the JSX where you render `{children}` in the `shellComponent`.
-
-Here is an example layout that includes a header:
-
-```tsx
-import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
-
-export const Route = createRootRoute({
-  head: () => ({
-    meta: [
-      { charSet: 'utf-8' },
-      { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-      { title: 'My App' },
-    ],
-  }),
-  shellComponent: ({ children }) => (
-    <html lang="en">
-      <head>
-        <HeadContent />
-      </head>
-      <body>
-        <header>
-          <nav>
-            <Link to="/">Home</Link>
-            <Link to="/about">About</Link>
-          </nav>
-        </header>
-        {children}
-        <Scripts />
-      </body>
-    </html>
-  ),
-})
-```
-
-More information on layouts can be found in the [Layouts documentation](https://tanstack.com/router/latest/docs/framework/react/guide/routing-concepts#layouts).
-
-## Server Functions
-
-TanStack Start provides server functions that allow you to write server-side code that seamlessly integrates with your client components.
-
-```tsx
-import { createServerFn } from '@tanstack/react-start'
-
-const getServerTime = createServerFn({
-  method: 'GET',
-}).handler(async () => {
-  return new Date().toISOString()
-})
-
-// Use in a component
-function MyComponent() {
-  const [time, setTime] = useState('')
-  
-  useEffect(() => {
-    getServerTime().then(setTime)
-  }, [])
-  
-  return <div>Server time: {time}</div>
-}
-```
-
-## API Routes
-
-You can create API routes by using the `server` property in your route definitions:
-
-```tsx
-import { createFileRoute } from '@tanstack/react-router'
-import { json } from '@tanstack/react-start'
-
-export const Route = createFileRoute('/api/hello')({
-  server: {
-    handlers: {
-      GET: () => json({ message: 'Hello, World!' }),
-    },
-  },
-})
-```
-
-## Data Fetching
-
-There are multiple ways to fetch data in your application. You can use TanStack Query to fetch data from a server. But you can also use the `loader` functionality built into TanStack Router to load the data for a route before it's rendered.
-
-For example:
-
-```tsx
-import { createFileRoute } from '@tanstack/react-router'
-
-export const Route = createFileRoute('/people')({
-  loader: async () => {
-    const response = await fetch('https://swapi.dev/api/people')
-    return response.json()
-  },
-  component: PeopleComponent,
-})
-
-function PeopleComponent() {
-  const data = Route.useLoaderData()
-  return (
-    <ul>
-      {data.results.map((person) => (
-        <li key={person.name}>{person.name}</li>
-      ))}
-    </ul>
-  )
-}
-```
-
-Loaders simplify your data fetching logic dramatically. Check out more information in the [Loader documentation](https://tanstack.com/router/latest/docs/framework/react/guide/data-loading#loader-parameters).
-
-
-
-# Learn More
-
-You can learn more about all of the offerings from TanStack in the [TanStack documentation](https://tanstack.com).
-
-For TanStack Start specific documentation, visit [TanStack Start](https://tanstack.com/start).
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Start the dev server on port 3001 |
+| `npm run build` | Build for production |
+| `npm run preview` | Preview the production build |
+| `npm run lint` | Run ESLint |
+| `npm run format` | Format with Prettier and fix lint issues |
